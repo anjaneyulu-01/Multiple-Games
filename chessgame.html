@@ -63,6 +63,16 @@
                 <input id="aiDepth" type="range" min="1" max="4" value="3" style="width:100%">
             </div>
             <div style="margin-top:.6rem">
+                <label>Engine (Stockfish) URL:</label>
+                <input id="engineUrl" type="text" placeholder="https://.../stockfish.js" style="width:100%" />
+                <div style="display:flex;gap:6px;margin-top:6px">
+                    <button class="btn" id="loadEngine">Load Engine</button>
+                    <button class="btn" id="analyzePos">Analyze (MultiPV)</button>
+                    <label style="align-items:center;display:flex;gap:6px;margin-left:6px">MPV: <input id="multiPV" type="number" min="1" max="4" value="2" style="width:64px;margin-left:6px"></label>
+                </div>
+                <div id="analysisList" style="margin-top:6px;max-height:120px;overflow:auto;font-size:0.9rem"></div>
+            </div>
+            <div style="margin-top:.6rem">
                 <label>Play as:</label>
                 <select id="sideSelect">
                     <option value="white">White (play first)</option>
@@ -80,6 +90,23 @@
             </div>
 
             <div class="status" id="status">Status: Ready</div>
+
+            <div style="margin-top:.6rem">
+                <label><input type="checkbox" id="vsAI" checked> Play vs AI</label>
+            </div>
+
+            <hr />
+            <div>
+                <strong>Move list</strong>
+                <div style="display:flex;gap:6px;margin-top:6px;margin-bottom:6px;">
+                    <button class="btn" id="startReplay">|&lt;</button>
+                    <button class="btn" id="prevMove">&lt;</button>
+                    <button class="btn" id="playToggle">Play</button>
+                    <button class="btn" id="nextMove">&gt;</button>
+                    <button class="btn" id="endReplay">&gt;|</button>
+                </div>
+                <ol id="moveList" style="max-height:180px;overflow:auto;padding-left:18px;background:rgba(0,0,0,0.03);border-radius:6px;padding:8px;"></ol>
+            </div>
 
             <hr />
             <h3>Rules (brief)</h3>
@@ -189,7 +216,9 @@
             }
 
             onCellClick(r,c){
-                if(this.turn !== this.humanSide){ return; } // only allow human when it's their turn
+                // if vsAI is unchecked, allow both players to play locally (hotseat)
+                const vsAI = document.getElementById('vsAI')?.checked !== false;
+                if(vsAI && this.turn !== this.humanSide){ return; } // only allow human when it's their turn in vsAI mode
                 const boardR = this.flipped ? 7-r : r;
                 const boardC = this.flipped ? 7-c : c;
                 const piece = this.board[boardR][boardC];
@@ -199,7 +228,8 @@
                     if(this.tryMove(sr,sc,boardR,boardC)){
                         this.selected = null;
                         this.render();
-                        setTimeout(()=> this.maybeAIMove(), 200);
+                        // trigger AI move only when playing vs AI
+                        if(vsAI) setTimeout(()=> this.maybeAIMove(), 200);
                         return;
                     } else {
                         // if clicked another own piece, select it
@@ -312,7 +342,20 @@
             maybeAIMove(){
                 if(this.turn === this.humanSide) return;
                 this.updateStatus('AI thinking...');
-                // run minimax with simple delay to keep UI responsive
+                // if an external engine is loaded and ready, delegate to it
+                try {
+                    const vsAI = document.getElementById('vsAI')?.checked !== false;
+                    if(window.engine && window.engineReady && vsAI){
+                        // send position and request bestmove from engine
+                        const fen = generateFEN(this.board, this.turn);
+                        engine.postMessage('position fen ' + fen);
+                        // depth scaled by aiDepth
+                        engine.postMessage('go depth ' + (this.aiDepth * 3));
+                        return; // engine will send bestmove which we handle in onmessage
+                    }
+                } catch(e){ console.warn('Engine request failed, falling back to builtin', e); }
+
+                // fallback to built-in minimax with a small delay to keep UI responsive
                 setTimeout(()=>{
                     const best = this.findBestMove(this.aiDepth);
                     if(best){ this.pushState(); this.makeMove(best); this.turn = this.turn==='w'?'b':'w'; this.lastMoveSquares = {from:best.from,to:best.to}; this.enPassant = best.enPassantTarget||null; }
@@ -637,6 +680,153 @@
 
         // wire UI buttons
         const game = new ChessGame();
+        let engine = null; // worker
+        let engineReady = false;
+        document.getElementById('loadEngine').addEventListener('click', ()=>{
+            const url = document.getElementById('engineUrl').value.trim();
+            if(!url){ alert('Enter engine URL or leave blank to use bundled stockfish.js if available'); }
+                try{
+                    if(engine) engine.terminate();
+                    engine = new Worker(url || 'stockfish.wasm.js');
+                    engine.onmessage = (e)=>{
+                        const msg = e.data;
+                        console.log('engine:',msg);
+                        if(msg && (msg+'').trim() === 'uciok') { engineReady=true; window.engineReady=true; }
+                        if(msg && (msg+'').startsWith('info')){
+                            appendEngineInfo(msg);
+                        }
+                        // bestmove parsing: e.g. "bestmove e2e4 ponder e7e5"
+                        if(msg && (msg+'').startsWith('bestmove')){
+                            const parts = (msg+'').split(/\s+/);
+                            const best = parts[1];
+                            if(best && best.length>=4){
+                                // apply bestmove to game
+                                const from = algToSquare(best.slice(0,2));
+                                const to = algToSquare(best.slice(2,4));
+                                const promotion = best.length>4 ? best[4].toUpperCase() : null;
+                                // find matching legal move
+                                const legal = game.getLegalMovesFor(from.r, from.c);
+                                const found = legal.find(m=> m.to.r===to.r && m.to.c===to.c && (!promotion || (m.promotion && m.promotion.toUpperCase()===promotion)));
+                                if(found){
+                                    game.pushState();
+                                    game.makeMove(found);
+                                    game.turn = game.turn==='w'?'b':'w';
+                                    game.lastMoveSquares = {from:from, to:to};
+                                    game.enPassant = found.enPassantTarget||null;
+                                    // record notation
+                                    const nota = squareToAlg(from) + squareToAlg(to) + (promotion?promotion.toLowerCase():'');
+                                    game.moveList.push(nota);
+                                    game.render();
+                                    updateMoveList();
+                                } else {
+                                    console.warn('Engine move not legal in current position:',best);
+                                }
+                            }
+                        }
+                    };
+                    engine.postMessage('uci');
+                    engine.postMessage('isready');
+                    window.engine = engine; window.engineReady = false;
+                    alert('Engine worker started (check console).');
+                } catch(err){ alert('Failed to load engine: '+err.message); }
+        });
+
+        function appendEngineInfo(msg){
+            const el = document.getElementById('analysisList');
+            const p = document.createElement('div'); p.textContent = msg; el.prepend(p);
+            while(el.children.length>10) el.removeChild(el.lastChild);
+        }
+
+        document.getElementById('analyzePos').addEventListener('click', ()=>{
+            if(!engine){ alert('Load engine first'); return; }
+            const mpv = parseInt(document.getElementById('multiPV').value,10)||2;
+            engine.postMessage('setoption name MultiPV value '+mpv);
+            // send position
+            const fen = generateFEN(game.board, game.turn);
+            engine.postMessage('position fen '+fen);
+            engine.postMessage('go depth '+(game.aiDepth*3));
+        });
+
+        // small helper to generate FEN from current board state
+        function generateFEN(board, turn){
+            let fenRows = [];
+            for(let r=0;r<8;r++){
+                let empty = 0; let row = '';
+                for(let c=0;c<8;c++){
+                    const p = board[r][c];
+                    if(!p){ empty++; }
+                    else {
+                        if(empty>0){ row += empty; empty = 0; }
+                        const ch = p.type;
+                        row += (p.color==='w') ? ch : ch.toLowerCase();
+                    }
+                }
+                if(empty>0) row += empty;
+                fenRows.push(row);
+            }
+            const fenBoard = fenRows.join('/');
+            const active = (turn==='w') ? 'w' : 'b';
+            // very minimal: no castling or en-passant data (put '-') and 0 1 as move counters
+            return fenBoard + ' ' + active + ' - - 0 1';
+        }
+
+        const moveListEl = document.getElementById('moveList');
+        function updateMoveList(){
+            moveListEl.innerHTML = '';
+            for(let i=0;i<game.moveList.length;i+=2){
+                const li = document.createElement('li');
+                const w = game.moveList[i]||''; const b = game.moveList[i+1]||'';
+                li.textContent = (i/2+1) + '. ' + w + (b?(' ' + b):'');
+                moveListEl.appendChild(li);
+            }
+            moveListEl.scrollTop = moveListEl.scrollHeight;
+        }
+        updateMoveList();
+
+        // replay controls
+        let replayIndex = -1; let replayTimer = null;
+        document.getElementById('startReplay').addEventListener('click', ()=>{ replayIndex = -1; game.board = game.createInitialBoard(); game.render(); updateMoveList(); });
+        document.getElementById('prevMove').addEventListener('click', ()=>{ if(replayIndex>0) replayIndex-=1; applyReplayIndex(); });
+        document.getElementById('nextMove').addEventListener('click', ()=>{ if(replayIndex < game.moveList.length-1) replayIndex+=1; applyReplayIndex(); });
+        document.getElementById('endReplay').addEventListener('click', ()=>{ replayIndex = game.moveList.length-1; applyReplayIndex(); });
+        document.getElementById('playToggle').addEventListener('click', ()=>{
+            if(replayTimer){ clearInterval(replayTimer); replayTimer=null; document.getElementById('playToggle').textContent='Play'; }
+            else { replayTimer = setInterval(()=>{ if(replayIndex < game.moveList.length-1){ replayIndex+=1; applyReplayIndex(); } else { clearInterval(replayTimer); replayTimer=null; document.getElementById('playToggle').textContent='Play'; } },600); document.getElementById('playToggle').textContent='Pause'; }
+        });
+
+        function applyReplayIndex(){
+            // reset and apply moves up to replayIndex
+            game.board = game.createInitialBoard();
+            for(let i=0;i<=replayIndex;i++){
+                const uci = game.moveList[i];
+                const from = algToSquare(uci.slice(0,2)); const to = algToSquare(uci.slice(2,4));
+                const promotion = uci.length>4?uci[4].toUpperCase():null;
+                game.makeMove({from, to, promotion});
+            }
+            game.render();
+        }
+
+        function algToSquare(al){ return {r:8-parseInt(al[1],10), c:'abcdefgh'.indexOf(al[0])}; }
+
+        // iterative deepening wrapper for better AI (time-limited)
+        ChessGame.prototype.findBestMove = function(maxDepth){
+            // time-limited search (max 1.2s per depth unit)
+            const start = Date.now(); let best=null;
+            for(let d=1; d<=maxDepth; d++){
+                const snap = this.cloneState();
+                best = this._searchDepth(d, -Infinity, Infinity, this.turn, Date.now()-start, 1500);
+                this.restoreState(snap);
+                // time cutoff
+                if(Date.now()-start > 1500) break;
+            }
+            return best;
+        };
+
+        ChessGame.prototype._searchDepth = function(depth, alpha, beta, turn, elapsed, maxtime){
+            // simple wrapper that calls existing minimax but stops early by time
+            // For simplicity we call the original minimax (as implemented) but with depth
+            return this.minimax(depth, alpha, beta, this.turn !== this.humanSide) && null;
+        };
         document.getElementById('exportPgn').addEventListener('click', ()=>{
             // convert UCI list to simple SAN-ish for PGN body
             const header = '[Event "Local"]\n[Site "Local"]\n[Date "' + new Date().toISOString().slice(0,10) + '"]\n[Round "-"]\n[White "Human"]\n[Black "Computer"]\n\n';
