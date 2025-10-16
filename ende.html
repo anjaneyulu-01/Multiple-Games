@@ -1,0 +1,1000 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Encoder/Decoder Circuit Simulator</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        :root {
+            --primary-color: #4a6fa5;
+            --secondary-color: #166088;
+            --accent-color: #4fc3f7;
+            --background-color: #f5f7fa;
+            --workspace-bg: #ffffff;
+            --text-color: #333333;
+            --border-color: #dddddd;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: var(--background-color);
+            color: var(--text-color);
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        h1 {
+            color: var(--secondary-color);
+            margin-bottom: 10px;
+        }
+
+        .mode-selector {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+
+        .mode-selector button {
+            padding: 8px 20px;
+            border: none;
+            border-radius: 5px;
+            background-color: var(--border-color);
+            color: var(--text-color);
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s ease;
+        }
+
+        .mode-selector button.active {
+            background-color: var(--primary-color);
+            color: white;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 250px 1fr 300px;
+            gap: 15px;
+            height: calc(100vh - 180px);
+        }
+
+        .components-panel {
+            background-color: var(--workspace-bg);
+            border-radius: 8px;
+            padding: 15px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+
+        .component-list {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 10px;
+            margin: 15px 0;
+        }
+
+        .component-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px;
+            background-color: var(--background-color);
+            border-radius: 5px;
+            cursor: grab;
+            border: 1px solid var(--border-color);
+        }
+
+        .workspace {
+            background-color: var(--workspace-bg);
+            border-radius: 8px;
+            padding: 15px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            position: relative;
+        }
+
+        .circuit-area {
+            width: 100%;
+            height: calc(100% - 50px);
+            border: 2px dashed var(--border-color);
+            border-radius: 5px;
+            position: relative;
+            overflow: auto;
+            background-color: white;
+        }
+
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .controls button {
+            padding: 8px 15px;
+            border: none;
+            border-radius: 5px;
+            background-color: var(--primary-color);
+            color: white;
+            cursor: pointer;
+        }
+
+        .output-panel {
+            background-color: var(--workspace-bg);
+            border-radius: 8px;
+            padding: 15px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+
+        /* Component styles */
+        .circuit-component {
+            position: absolute;
+            background-color: white;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            padding: 8px;
+            cursor: move;
+            user-select: none;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            z-index: 10;
+        }
+
+        .circuit-component.ic {
+            width: 120px;
+            height: 220px;
+            background-color: #f9f9f9;
+        }
+
+        .circuit-component.input, .circuit-component.output {
+            width: 60px;
+            height: 60px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .circuit-component.ground, .circuit-component.vcc {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .circuit-component .pin {
+            position: absolute;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background-color: #666;
+            cursor: pointer;
+        }
+
+        .pin-label {
+            position: absolute;
+            font-size: 10px;
+            color: #333;
+        }
+
+        .wire {
+            position: absolute;
+            height: 2px;
+            background-color: #666;
+            transform-origin: 0 0;
+            z-index: 5;
+        }
+
+        .ic-name {
+            text-align: center;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Encoder/Decoder Circuit Simulator</h1>
+            <div class="mode-selector">
+                <button id="encoder-mode" class="active">Encoder (74LS148)</button>
+                <button id="decoder-mode">Decoder (74LS138)</button>
+            </div>
+        </header>
+
+        <div class="main-content">
+            <div class="components-panel">
+                <h3>Components</h3>
+                <div class="component-list">
+                    <div class="component-item" draggable="true" data-type="ic">
+                        <i class="fas fa-microchip"></i>
+                        <span>IC (74LS148/74LS138)</span>
+                    </div>
+                    <div class="component-item" draggable="true" data-type="input">
+                        <i class="fas fa-toggle-on"></i>
+                        <span>Input Switch</span>
+                    </div>
+                    <div class="component-item" draggable="true" data-type="output">
+                        <i class="fas fa-lightbulb"></i>
+                        <span>Output LED</span>
+                    </div>
+                    <div class="component-item" draggable="true" data-type="ground">
+                        <i class="fas fa-minus-circle"></i>
+                        <span>Ground</span>
+                    </div>
+                    <div class="component-item" draggable="true" data-type="vcc">
+                        <i class="fas fa-plus-circle"></i>
+                        <span>VCC (+5V)</span>
+                    </div>
+                </div>
+                <div>
+                    <h4>IC Information</h4>
+                    <div id="encoder-info">
+                        <p><strong>74LS148</strong> - 8-to-3 Priority Encoder</p>
+                        <p>Inputs: I0-I7 (pins 4,3,2,1,15,14,13,12)</p>
+                        <p>Outputs: A0-A2 (pins 10,11,12)</p>
+                        <p>EI: pin 5 (active LOW)</p>
+                    </div>
+                    <div id="decoder-info" style="display:none;">
+                        <p><strong>74LS138</strong> - 3-to-8 Decoder</p>
+                        <p>Inputs: A,B,C (pins 1,2,3)</p>
+                        <p>Outputs: Y0-Y7 (pins 15,14,13,12,11,10,9,7)</p>
+                        <p>G1: pin 6 (HIGH), G2A/G2B: pins 4,5 (LOW)</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="workspace">
+                <div class="circuit-area" id="circuit-area"></div>
+                <div class="controls">
+                    <button id="simulate-btn">Simulate</button>
+                    <button id="clear-btn">Clear</button>
+                    <button id="setup-circuit">Quick Setup</button>
+                </div>
+            </div>
+
+            <div class="output-panel">
+                <h3>Simulation Output</h3>
+                <div style="margin:10px 0;">
+                    <h4>Binary Output</h4>
+                    <div id="binary-output" style="font-family:monospace;font-size:1.2rem;"></div>
+                </div>
+                <div style="margin:10px 0;">
+                    <h4>Status</h4>
+                    <div id="status-message">Ready to build circuit</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // DOM Elements
+            var circuitArea = document.getElementById('circuit-area');
+            var encoderModeBtn = document.getElementById('encoder-mode');
+            var decoderModeBtn = document.getElementById('decoder-mode');
+            var encoderInfo = document.getElementById('encoder-info');
+            var decoderInfo = document.getElementById('decoder-info');
+            var simulateBtn = document.getElementById('simulate-btn');
+            var clearBtn = document.getElementById('clear-btn');
+            var setupCircuitBtn = document.getElementById('setup-circuit');
+            var binaryOutput = document.getElementById('binary-output');
+            var statusMessage = document.getElementById('status-message');
+            var componentItems = document.querySelectorAll('.component-item');
+
+            // App state
+            var currentMode = 'encoder';
+            var components = [];
+            var wires = [];
+            var selectedPin = null;
+            var isDraggingWire = false;
+            var tempWire = null;
+
+            // Initialize
+            init();
+
+            function init() {
+                setupEventListeners();
+                updateModeDisplay();
+            }
+
+            function setupEventListeners() {
+                // Mode selection
+                encoderModeBtn.addEventListener('click', function() {
+                    currentMode = 'encoder';
+                    updateModeDisplay();
+                    clearCircuit();
+                });
+
+                decoderModeBtn.addEventListener('click', function() {
+                    currentMode = 'decoder';
+                    updateModeDisplay();
+                    clearCircuit();
+                });
+
+                // Component drag and drop
+                componentItems.forEach(function(item) {
+                    item.addEventListener('dragstart', handleComponentDragStart);
+                });
+
+                circuitArea.addEventListener('dragover', handleDragOver);
+                circuitArea.addEventListener('drop', handleDrop);
+                circuitArea.addEventListener('mouseup', handleMouseUp);
+
+                // Buttons
+                simulateBtn.addEventListener('click', simulateCircuit);
+                clearBtn.addEventListener('click', clearCircuit);
+                setupCircuitBtn.addEventListener('click', setupCompleteCircuit);
+            }
+
+            function updateModeDisplay() {
+                encoderModeBtn.classList.toggle('active', currentMode === 'encoder');
+                decoderModeBtn.classList.toggle('active', currentMode === 'decoder');
+                encoderInfo.style.display = currentMode === 'encoder' ? 'block' : 'none';
+                decoderInfo.style.display = currentMode === 'decoder' ? 'block' : 'none';
+            }
+
+            function handleComponentDragStart(e) {
+                e.dataTransfer.setData('text/plain', e.target.getAttribute('data-type'));
+            }
+
+            function handleDragOver(e) {
+                e.preventDefault();
+            }
+
+            function handleDrop(e) {
+                e.preventDefault();
+                var type = e.dataTransfer.getData('text/plain');
+                var rect = circuitArea.getBoundingClientRect();
+                var x = e.clientX - rect.left - 25;
+                var y = e.clientY - rect.top - 25;
+
+                addComponent(type, x, y);
+            }
+
+            function handleMouseUp(e) {
+                if (isDraggingWire && tempWire) {
+                    // Find if we're releasing over a pin
+                    var pin = findPinAtPosition(e.clientX, e.clientY);
+                    if (pin && pin !== selectedPin.element) {
+                        completeWireConnection(pin);
+                    } else {
+                        // Remove temporary wire if not connected
+                        tempWire.element.remove();
+                        wires.pop();
+                    }
+                    isDraggingWire = false;
+                    tempWire = null;
+                }
+            }
+
+            function findPinAtPosition(x, y) {
+                var pins = circuitArea.querySelectorAll('.pin');
+                for (var i = 0; i < pins.length; i++) {
+                    var pin = pins[i];
+                    var rect = pin.getBoundingClientRect();
+                    if (x >= rect.left && x <= rect.right && 
+                        y >= rect.top && y <= rect.bottom) {
+                        return pin;
+                    }
+                }
+                return null;
+            }
+
+            function addComponent(type, x, y) {
+                var component = document.createElement('div');
+                component.className = 'circuit-component ' + type;
+                component.style.left = x + 'px';
+                component.style.top = y + 'px';
+                
+                // Create component based on type
+                if (type === 'ic') {
+                    var icName = document.createElement('div');
+                    icName.className = 'ic-name';
+                    icName.textContent = currentMode === 'encoder' ? '74LS148' : '74LS138';
+                    component.appendChild(icName);
+                    
+                    addICPins(component);
+                } 
+                else if (type === 'input') {
+                    component.innerHTML = '<i class="fas fa-toggle-on"></i><span>Input</span>';
+                    addPin(component, 1, '50%', '100%', 'In');
+                    
+                    // Make input clickable to toggle
+                    component.addEventListener('click', function(e) {
+                        if (e.target === component || e.target.tagName === 'SPAN') {
+                            var isOn = component.classList.toggle('on');
+                            component.querySelector('i').className = isOn ? 'fas fa-toggle-on' : 'fas fa-toggle-off';
+                        }
+                    });
+                }
+                else if (type === 'output') {
+                    component.innerHTML = '<i class="fas fa-lightbulb"></i><span>Output</span>';
+                    addPin(component, 1, '50%', '100%', 'Out');
+                }
+                else if (type === 'ground') {
+                    component.innerHTML = '<i class="fas fa-minus-circle"></i><span>GND</span>';
+                    addPin(component, 1, '50%', '100%', 'GND');
+                }
+                else if (type === 'vcc') {
+                    component.innerHTML = '<i class="fas fa-plus-circle"></i><span>VCC</span>';
+                    addPin(component, 1, '50%', '100%', '+5V');
+                }
+                
+                // Make draggable
+                component.draggable = true;
+                component.addEventListener('dragstart', handleComponentDragStart);
+                
+                // Add to DOM and store component data
+                circuitArea.appendChild(component);
+                var componentData = {
+                    element: component,
+                    type: type,
+                    x: x,
+                    y: y,
+                    connections: []
+                };
+                components.push(componentData);
+                
+                // Setup pin connections
+                setupPinConnections(component);
+                
+                return componentData;
+            }
+
+            function addICPins(component) {
+                // Create 16 pins for DIP package
+                var pinCount = 16;
+                var width = 120;
+                var height = 220;
+                var pinSpacing = height / (pinCount / 2);
+                
+                // Left side pins (1-8)
+                for (var i = 0; i < pinCount / 2; i++) {
+                    var pinNum = i + 1;
+                    var label = getPinLabel(pinNum);
+                    addPin(component, pinNum, '0', (i * pinSpacing + pinSpacing/2) + 'px', label);
+                }
+                
+                // Right side pins (9-16)
+                for (var i = 0; i < pinCount / 2; i++) {
+                    var pinNum = i + 9;
+                    var label = getPinLabel(pinNum);
+                    addPin(component, pinNum, '100%', (height - (i * pinSpacing + pinSpacing/2)) + 'px', label);
+                }
+            }
+
+            function getPinLabel(pinNumber) {
+                if (currentMode === 'encoder') {
+                    // 74LS148 pinout
+                    switch(pinNumber) {
+                        case 1: return 'I3';
+                        case 2: return 'I2';
+                        case 3: return 'I1';
+                        case 4: return 'I0';
+                        case 5: return 'EI';
+                        case 6: return 'A0';
+                        case 7: return 'A1';
+                        case 9: return 'A2';
+                        case 10: return 'GS';
+                        case 11: return 'EO';
+                        case 12: return 'I7';
+                        case 13: return 'I6';
+                        case 14: return 'I5';
+                        case 15: return 'I4';
+                        default: return pinNumber;
+                    }
+                } else {
+                    // 74LS138 pinout
+                    switch(pinNumber) {
+                        case 1: return 'A';
+                        case 2: return 'B';
+                        case 3: return 'C';
+                        case 4: return 'G2A';
+                        case 5: return 'G2B';
+                        case 6: return 'G1';
+                        case 7: return 'Y7';
+                        case 8: return 'GND';
+                        case 9: return 'Y6';
+                        case 10: return 'Y5';
+                        case 11: return 'Y4';
+                        case 12: return 'Y3';
+                        case 13: return 'Y2';
+                        case 14: return 'Y1';
+                        case 15: return 'Y0';
+                        case 16: return 'VCC';
+                        default: return pinNumber;
+                    }
+                }
+            }
+
+            function addPin(component, number, left, top, labelText) {
+                var pin = document.createElement('div');
+                pin.className = 'pin';
+                pin.setAttribute('data-pin-number', number);
+                pin.style.left = left;
+                pin.style.top = top;
+                
+                // Add label
+                var label = document.createElement('div');
+                label.className = 'pin-label';
+                label.textContent = labelText || number;
+                
+                if (left === '0') {
+                    // Left side label
+                    label.style.left = '-20px';
+                    label.style.textAlign = 'right';
+                } else {
+                    // Right side label
+                    label.style.left = '15px';
+                }
+                
+                if (top === '100%') {
+                    label.style.top = '-10px';
+                } else {
+                    label.style.top = top;
+                }
+                
+                pin.appendChild(label);
+                
+                // Add event listeners for wiring
+                pin.addEventListener('mousedown', function(e) {
+                    startWireConnection(e, pin);
+                });
+                
+                component.appendChild(pin);
+                return pin;
+            }
+
+            function setupPinConnections(component) {
+                var pins = component.querySelectorAll('.pin');
+                pins.forEach(function(pin) {
+                    pin.addEventListener('mousedown', function(e) {
+                        startWireConnection(e, pin);
+                    });
+                });
+            }
+
+            function startWireConnection(e, pin) {
+                e.stopPropagation();
+                selectedPin = {
+                    element: pin,
+                    component: pin.parentElement,
+                    pinNumber: pin.getAttribute('data-pin-number')
+                };
+                
+                // Create a temporary wire
+                var wire = document.createElement('div');
+                wire.className = 'wire';
+                circuitArea.appendChild(wire);
+                
+                var startPos = getPinPosition(pin);
+                var wireData = {
+                    element: wire,
+                    start: {
+                        component: selectedPin.component,
+                        pin: selectedPin.pinNumber,
+                        x: startPos.x,
+                        y: startPos.y
+                    },
+                    end: null
+                };
+                wires.push(wireData);
+                tempWire = wireData;
+                isDraggingWire = true;
+                
+                // Update wire as mouse moves
+                circuitArea.addEventListener('mousemove', function moveHandler(e) {
+                    if (!isDraggingWire) {
+                        circuitArea.removeEventListener('mousemove', moveHandler);
+                        return;
+                    }
+                    
+                    var rect = circuitArea.getBoundingClientRect();
+                    var mouseX = e.clientX - rect.left;
+                    var mouseY = e.clientY - rect.top;
+                    
+                    updateWirePosition(wire, startPos, {x: mouseX, y: mouseY});
+                });
+            }
+
+            function completeWireConnection(endPin) {
+                var endPos = getPinPosition(endPin);
+                tempWire.end = {
+                    component: endPin.parentElement,
+                    pin: endPin.getAttribute('data-pin-number'),
+                    x: endPos.x,
+                    y: endPos.y
+                };
+                
+                updateWirePosition(tempWire.element, 
+                    {x: tempWire.start.x, y: tempWire.start.y}, 
+                    {x: tempWire.end.x, y: tempWire.end.y});
+                
+                // Record connections
+                var startComponent = findComponentByElement(tempWire.start.component);
+                var endComponent = findComponentByElement(tempWire.end.component);
+                
+                if (startComponent && endComponent) {
+                    startComponent.connections.push({
+                        wireId: wires.length - 1,
+                        toComponent: endComponent.element,
+                        toPin: tempWire.end.pin
+                    });
+                    
+                    endComponent.connections.push({
+                        wireId: wires.length - 1,
+                        toComponent: startComponent.element,
+                        toPin: tempWire.start.pin
+                    });
+                }
+                
+                statusMessage.textContent = 'Connected pin ' + tempWire.start.pin + ' to pin ' + tempWire.end.pin;
+            }
+
+            function findComponentByElement(element) {
+                for (var i = 0; i < components.length; i++) {
+                    if (components[i].element === element) {
+                        return components[i];
+                    }
+                }
+                return null;
+            }
+
+            function getPinPosition(pin) {
+                var pinRect = pin.getBoundingClientRect();
+                var areaRect = circuitArea.getBoundingClientRect();
+                return {
+                    x: pinRect.left + pinRect.width/2 - areaRect.left,
+                    y: pinRect.top + pinRect.height/2 - areaRect.top
+                };
+            }
+
+            function updateWirePosition(wire, startPos, endPos) {
+                var dx = endPos.x - startPos.x;
+                var dy = endPos.y - startPos.y;
+                var length = Math.sqrt(dx*dx + dy*dy);
+                var angle = Math.atan2(dy, dx);
+                
+                wire.style.width = length + 'px';
+                wire.style.left = startPos.x + 'px';
+                wire.style.top = startPos.y + 'px';
+                wire.style.transform = 'rotate(' + angle + 'rad)';
+            }
+
+            function setupCompleteCircuit() {
+                clearCircuit();
+                
+                // Add IC
+                var ic = addComponent('ic', 300, 50);
+                
+                if (currentMode === 'encoder') {
+                    // For encoder (74LS148)
+                    // Add 8 input switches
+                    for (var i = 0; i < 8; i++) {
+                        var input = addComponent('input', 150, 50 + i * 30);
+                        // Connect to IC input pins (I0-I7)
+                        createWire(
+                            getPinElement(input.element, '1'),
+                            getICPin(ic.element, [4,3,2,1,15,14,13,12][i].toString())
+                        );
+                    }
+                    
+                    // Add ground for EI (pin 5)
+                    var groundEI = addComponent('ground', 150, 300);
+                    createWire(
+                        getPinElement(groundEI.element, '1'),
+                        getICPin(ic.element, '5')
+                    );
+                    
+                    // Add 3 output LEDs (A0-A2)
+                    for (var i = 0; i < 3; i++) {
+                        var output = addComponent('output', 450, 100 + i * 30);
+                        createWire(
+                            getICPin(ic.element, [10,11,12][i].toString()),
+                            getPinElement(output.element, '1')
+                        );
+                    }
+                    
+                    statusMessage.textContent = 'Encoder circuit ready. Click inputs to toggle.';
+                    
+                } else {
+                    // For decoder (74LS138)
+                    // Add 3 input switches (A, B, C)
+                    for (var i = 0; i < 3; i++) {
+                        var input = addComponent('input', 150, 100 + i * 30);
+                        createWire(
+                            getPinElement(input.element, '1'),
+                            getICPin(ic.element, (i+1).toString())
+                        );
+                    }
+                    
+                    // Add VCC for G1 (pin 6)
+                    var vccG1 = addComponent('vcc', 150, 200);
+                    createWire(
+                        getPinElement(vccG1.element, '1'),
+                        getICPin(ic.element, '6')
+                    );
+                    
+                    // Add grounds for G2A and G2B (pins 4,5)
+                    var groundG2A = addComponent('ground', 150, 240);
+                    createWire(
+                        getPinElement(groundG2A.element, '1'),
+                        getICPin(ic.element, '4')
+                    );
+                    
+                    var groundG2B = addComponent('ground', 150, 280);
+                    createWire(
+                        getPinElement(groundG2B.element, '1'),
+                        getICPin(ic.element, '5')
+                    );
+                    
+                    // Add 8 output LEDs (Y0-Y7)
+                    for (var i = 0; i < 8; i++) {
+                        var output = addComponent('output', 450, 50 + i * 30);
+                        createWire(
+                            getICPin(ic.element, [15,14,13,12,11,10,9,7][i].toString()),
+                            getPinElement(output.element, '1')
+                        );
+                    }
+                    
+                    statusMessage.textContent = 'Decoder circuit ready. Click inputs to toggle.';
+                }
+            }
+
+            function getPinElement(component, pinNumber) {
+                return component.querySelector('.pin[data-pin-number="' + pinNumber + '"]');
+            }
+
+            function getICPin(icElement, pinNumber) {
+                return icElement.querySelector('.pin[data-pin-number="' + pinNumber + '"]');
+            }
+
+            function createWire(startPin, endPin) {
+                if (!startPin || !endPin) return null;
+                
+                var startPos = getPinPosition(startPin);
+                var endPos = getPinPosition(endPin);
+                
+                var wire = document.createElement('div');
+                wire.className = 'wire';
+                circuitArea.appendChild(wire);
+                
+                var wireData = {
+                    element: wire,
+                    start: {
+                        component: startPin.parentElement,
+                        pin: startPin.getAttribute('data-pin-number')
+                    },
+                    end: {
+                        component: endPin.parentElement,
+                        pin: endPin.getAttribute('data-pin-number')
+                    }
+                };
+                wires.push(wireData);
+                updateWirePosition(wire, startPos, endPos);
+                
+                // Record connections
+                var startComponent = findComponentByElement(wireData.start.component);
+                var endComponent = findComponentByElement(wireData.end.component);
+                
+                if (startComponent && endComponent) {
+                    startComponent.connections.push({
+                        wireId: wires.length - 1,
+                        toComponent: endComponent.element,
+                        toPin: wireData.end.pin
+                    });
+                    
+                    endComponent.connections.push({
+                        wireId: wires.length - 1,
+                        toComponent: startComponent.element,
+                        toPin: wireData.start.pin
+                    });
+                }
+                
+                return wireData;
+            }
+
+            function clearCircuit() {
+                // Remove all components and wires
+                for (var i = 0; i < components.length; i++) {
+                    components[i].element.remove();
+                }
+                for (var j = 0; j < wires.length; j++) {
+                    wires[j].element.remove();
+                }
+                components = [];
+                wires = [];
+                selectedPin = null;
+                isDraggingWire = false;
+                tempWire = null;
+                
+                binaryOutput.textContent = '';
+                statusMessage.textContent = 'Circuit cleared';
+            }
+
+            function simulateCircuit() {
+                var ic = findComponentByType('ic');
+                if (!ic) {
+                    statusMessage.textContent = 'Error: No IC found in circuit';
+                    return;
+                }
+                
+                if (currentMode === 'encoder') {
+                    simulateEncoder(ic);
+                } else {
+                    simulateDecoder(ic);
+                }
+            }
+
+            function findComponentByType(type) {
+                for (var i = 0; i < components.length; i++) {
+                    if (components[i].type === type) {
+                        return components[i];
+                    }
+                }
+                return null;
+            }
+
+            function simulateEncoder(ic) {
+                // Get input states (I0-I7)
+                var inputPins = [4,3,2,1,15,14,13,12]; // Physical pin numbers for I0-I7
+                var inputStates = [];
+                
+                // Check EI pin (pin 5, active LOW)
+                var eiConnection = findConnection(ic, '5', 'ground');
+                
+                if (!eiConnection) {
+                    statusMessage.textContent = 'Encoder disabled (EI not grounded)';
+                    return;
+                }
+                
+                // Check all inputs
+                for (var i = 0; i < 8; i++) {
+                    var pinNum = inputPins[i];
+                    var inputConnection = findConnection(ic, pinNum.toString(), 'input');
+                    
+                    if (inputConnection) {
+                        var inputComp = findComponentByElement(inputConnection.toComponent);
+                        var isActive = inputComp.element.classList.contains('on');
+                        inputStates.push(isActive ? 0 : 1); // Active LOW (on=0, off=1)
+                    } else {
+                        inputStates.push(1); // Default to inactive
+                    }
+                }
+                
+                // Find highest priority active input
+                var activeInput = null;
+                for (var j = 0; j < inputStates.length; j++) {
+                    if (inputStates[j] === 0) {
+                        activeInput = j;
+                        break;
+                    }
+                }
+                
+                // Calculate outputs (A2,A1,A0,GS,EO)
+                var outputs;
+                if (activeInput !== null) {
+                    // Active input found
+                    outputs = [
+                        (activeInput & 4) ? 1 : 0, // A2
+                        (activeInput & 2) ? 1 : 0,  // A1
+                        (activeInput & 1) ? 1 : 0,  // A0
+                        0,                          // GS (active LOW)
+                        1                           // EO
+                    ];
+                } else {
+                    // No active inputs
+                    outputs = [1, 1, 1, 1, 0]; // All HIGH except EO
+                }
+                
+                // Update output LEDs
+                var outputPins = [10,11,12,14,13]; // A2,A1,A0,GS,EO
+                for (var k = 0; k < 5; k++) {
+                    var pinNum = outputPins[k];
+                    var outputConnection = findConnection(ic, pinNum.toString(), 'output');
+                    
+                    if (outputConnection) {
+                        var outputComp = findComponentByElement(outputConnection.toComponent);
+                        var led = outputComp.element.querySelector('i');
+                        if (led) {
+                            led.className = outputs[k] ? 'fas fa-lightbulb' : 'fas fa-lightbulb-on';
+                            led.style.color = outputs[k] ? '#ccc' : '#ff0';
+                        }
+                    }
+                }
+                
+                // Display binary output
+                binaryOutput.textContent = outputs.slice(0, 3).join('');
+                statusMessage.textContent = activeInput !== null ? 
+                    'Encoding input I' + activeInput + ' to binary ' + outputs.slice(0,3).join('') + 
+                    ' (A2=' + outputs[0] + ', A1=' + outputs[1] + ', A0=' + outputs[2] + ')' : 
+                    'No active inputs';
+            }
+
+            function findConnection(component, pinNumber, type) {
+                for (var i = 0; i < component.connections.length; i++) {
+                    var conn = component.connections[i];
+                    if (conn.toPin === pinNumber) {
+                        var targetComp = findComponentByElement(conn.toComponent);
+                        if (targetComp && targetComp.type === type) {
+                            return conn;
+                        }
+                    }
+                }
+                return null;
+            }
+
+            function simulateDecoder(ic) {
+                // Check enable pins
+                var g1Connected = findConnection(ic, '6', 'vcc');
+                var g2aConnected = findConnection(ic, '4', 'ground');
+                var g2bConnected = findConnection(ic, '5', 'ground');
+                
+                if (!g1Connected || !g2aConnected || !g2bConnected) {
+                    statusMessage.textContent = 'Decoder disabled (enable pins not properly set)';
+                    return;
+                }
+                
+                // Get input states (A,B,C)
+                var inputStates = [];
+                for (var i = 1; i <= 3; i++) {
+                    var inputConnection = findConnection(ic, i.toString(), 'input');
+                    
+                    if (inputConnection) {
+                        var inputComp = findComponentByElement(inputConnection.toComponent);
+                        var isActive = inputComp.element.classList.contains('on');
+                        inputStates.push(isActive ? 1 : 0); // Active HIGH
+                    } else {
+                        inputStates.push(0); // Default to LOW
+                    }
+                }
+                
+                // Calculate which output is active (Y0-Y7)
+                var inputValue = (inputStates[0] << 2) | (inputStates[1] << 1) | inputStates[2];
+                var outputPins = [15,14,13,12,11,10,9,7]; // Y0-Y7
+                
+                // Update all outputs
+                for (var j = 0; j < 8; j++) {
+                    var pinNum = outputPins[j];
+                    var outputConnection = findConnection(ic, pinNum.toString(), 'output');
+                    
+                    if (outputConnection) {
+                        var outputComp = findComponentByElement(outputConnection.toComponent);
+                        var led = outputComp.element.querySelector('i');
+                        if (led) {
+                            var isActive = (j === inputValue);
+                            led.className = isActive ? 'fas fa-lightbulb-on' : 'fas fa-lightbulb';
+                            led.style.color = isActive ? '#ff0' : '#ccc';
+                        }
+                    }
+                }
+                
+                // Display output
+                binaryOutput.textContent = 'Y' + inputValue;
+                statusMessage.textContent = 'Decoding ' + inputStates.join('') + 
+                    ' (A=' + inputStates[0] + ', B=' + inputStates[1] + ', C=' + inputStates[2] + 
+                    ') to output Y' + inputValue;
+            }
+        });
+    </script>
+</body>
+</html>

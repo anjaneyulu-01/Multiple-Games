@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Rock Paper Scissors Simulation</title>
+    <style>
+          body {
+            background: url('rockpaper.webp') no-repeat center center fixed;
+            background-size: cover;
+            font-family: Arial, sans-serif;
+            height:600px;
+            margin: 0;
+            padding: 0;
+            text-align: center;
+            color: white;
+        }
+        body { 
+            background-color:white; 
+            color: black; 
+            font-family: Arial, sans-serif; 
+            margin: 0;
+            text-align: center;
+        }
+        .header {
+            background-color: #232f3e;
+            color: white;
+            padding: 20px;
+            font-size: 24px;
+        }
+        .stsp{
+          border-width: 5px;
+          background-color: #e875e8; 
+          border-radius: 25px;
+          cursor: pointer; 
+          border-color: black;
+        }
+        .result { font-size: 25px; font-weight: bold; margin-top: 20px; }
+        .move-icon { height: 50px; }
+        .move-button { 
+            background-color: #007BFF; 
+            border: 3px solid white; 
+            height: 120px; 
+            width: 120px; 
+            border-color: black;
+            border-radius: 70px; 
+            cursor: pointer; 
+            color: black; 
+            box-shadow: 4px 4px 8px rgba(0, 0, 0, 0.5);
+        }
+        .score, .stats { margin-top: 20px; }
+        .sim-control { margin-top: 20px; }
+        .reset-score-button, .sim-control button { 
+            padding: 10px 20px; 
+            cursor: pointer; 
+            font-size: 16px; 
+            margin: 5px; 
+            box-shadow: 4px 4px 8px rgba(0, 0, 0, 0.5), inset -2px -2px 4px rgba(255, 255, 255, 0.2);
+        }
+        .reset-score-button { background-color: #FFC107; color: black; border-radius: 25px;border-width: 5px; border-color: black; }
+        .back-button {
+            position: absolute;
+            border-radius: 10px;
+            top: 20px;
+            left: 20px;
+            background: white;
+            border: none;
+            font-size: 24px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+  <div class="header">LETS PLAY A GAME </div>
+    <button class="back-button" onclick="goBack()">&#8592;</button>
+    <p class="para">Rock Paper Scissors - Simulation Mode</p>
+    <button class="move-button" onclick="playGame('rock')"><img src="rock-emoji.png" class="move-icon"></button>
+    <button class="move-button" onclick="playGame('paper')"><img src="paper-emoji.png" class="move-icon"></button>
+    <button class="move-button" onclick="playGame('scissors')"><img src="scissors-emoji.png" class="move-icon"></button>
+    
+    <p class="js-result result"></p>
+    <p class="js-moves"></p>
+    <p class="js-score score"></p>
+    <p class="js-stats stats"></p>
+    
+    <button onclick="resetScore()" class="reset-score-button">Reset Score</button>
+    <div class="sim-control">
+        <button class="stsp" onclick="startSimulation()">Start Simulation</button>
+        <button class="stsp" onclick="stopSimulation()">Stop Simulation</button>
+    </div>
+    
+    <script>
+        function goBack() {
+            window.location.href = 'allgames1.html';
+        }
+
+        let score = JSON.parse(localStorage.getItem('score')) || { wins: 0, losses: 0, ties: 0, total: 0 };
+        let simInterval;
+        updateScoreElement();
+        
+        function playGame(playerMove) {
+            const computerMove = pickComputerMove();
+            let result = '';
+            
+            if (playerMove === computerMove) {
+                result = 'Tie';
+                score.ties++;
+            } else if (
+                (playerMove === 'rock' && computerMove === 'scissors') ||
+                (playerMove === 'paper' && computerMove === 'rock') ||
+                (playerMove === 'scissors' && computerMove === 'paper')
+            ) {
+                result = 'You Win!';
+                score.wins++;
+            } else {
+                result = 'You Lose!';
+                score.losses++;
+            }
+            
+            score.total++;
+            localStorage.setItem('score', JSON.stringify(score));
+            updateScoreElement();
+            
+            document.querySelector('.js-result').innerHTML = `${result}`;
+            document.querySelector('.js-moves').innerHTML = `You
+                <img src="${playerMove}-emoji.png" class="move-icon">
+                <img src="${computerMove}-emoji.png" class="move-icon">
+                Computer`;
+        }
+        
+        function updateScoreElement() {
+            document.querySelector('.js-score').innerHTML = `Wins: ${score.wins}, Losses: ${score.losses}, Ties: ${score.ties}, Total: ${score.total}`;
+            if (score.total > 0) {
+                document.querySelector('.js-stats').innerHTML = `Win Rate: ${(score.wins / score.total * 100).toFixed(2)}%, Loss Rate: ${(score.losses / score.total * 100).toFixed(2)}%, Tie Rate: ${(score.ties / score.total * 100).toFixed(2)}%`;
+            } else {
+                document.querySelector('.js-stats').innerHTML = '';
+            }
+        }
+        
+        function pickComputerMove() {
+            const moves = ['rock', 'paper', 'scissors'];
+            return moves[Math.floor(Math.random() * 3)];
+        }
+        
+        function resetScore() {
+            score = { wins: 0, losses: 0, ties: 0, total: 0 };
+            localStorage.setItem('score', JSON.stringify(score));
+            updateScoreElement();
+        }
+        
+        function startSimulation() {
+            stopSimulation();
+            simInterval = setInterval(() => {
+                const moves = ['rock', 'paper', 'scissors'];
+                playGame(moves[Math.floor(Math.random() * 3)]);
+            }, 500);
+        }
+        
+        function stopSimulation() {
+            clearInterval(simInterval);
+        }
+    </script>
+</body>
+</html>

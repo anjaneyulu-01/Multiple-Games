@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>LET'S PLAY A GAME</title>
+    <style>
+        body {
+            background-color: #f8f9fa;
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+            text-align: center;
+        }
+        .header {
+            background-color: #232f3e;
+            color: white;
+            padding: 20px;
+            font-size: 24px;
+        }
+        .container {
+            margin-top: 50px;
+        }
+        .sim-button, .game {
+            font-size: 20px;
+            padding: 15px 30px;
+            cursor: pointer;
+            border-radius: 10px;
+            border: none;
+            color: white;
+            transition: all 0.2s ease-in-out;
+            box-shadow: 4px 4px 6px rgba(0, 0, 0, 0.3);
+            font-weight: bold;
+        }
+        .sim-button {
+            background-color: #ff9900;
+              border: 3px solid black;
+             
+        }
+        .sim-button:hover {
+            background-color: #e68a00;
+            box-shadow: inset 3px 3px 6px rgba(0, 0, 0, 0.5);
+            transform: translateY(2px);
+        }
+        .games-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 20px;
+            margin-top: 30px;
+            flex-wrap: wrap;
+        }
+        .game {
+            background-color: black;
+            border: 3px solid white;
+        }
+        .game:hover {
+            background-color: #333;
+            box-shadow: inset 3px 3px 6px rgba(255, 255, 255, 0.2);
+            transform: translateY(2px);
+        }
+        .tech-section {
+            margin-top: 50px;
+            padding: 20px;
+            background-color: #ffffff;
+        }
+        .tech-section h2 {
+            font-size: 15px;
+        }
+        .tech-image {
+            width: 100%;
+            max-width: 500px;
+            height: 150px;
+            border-radius: 10px;
+            background-color: #f8f9fa;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header">LET'S PLAY A GAME</div>
+    <div class="container">
+        <h1>Welcome to multiple games</h1>
+        
+        <a href="rock-paper-scissors.html">
+            <button class="sim-button">Rock Paper Scissors</button>
+        </a>
+
+        <div class="games-container">
+            <a href="calculator.html">
+                <button class="game">Calculator</button>
+            </a>   
+            <a href="chessgame.html">
+                <button class="game">Chess</button>
+            </a>
+
+        </div>
+    </div>
+
+    <div class="tech-section">
+        <h2>Future of AI & Robotics</h2>
+        <p>Explore the fascinating world of technology with AI-powered humanoid robots!</p>
+        <img class="tech-image" src="webpage.jpg">
+    </div>
+
+</body>
+</html>

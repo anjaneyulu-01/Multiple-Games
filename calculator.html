@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Advanced Calculator</title>
+    <style>
+           body {
+            background: url('calculator1.webp') no-repeat center center fixed;
+            background-size: cover;
+            font-family: Arial, sans-serif;
+            height:600px;
+            margin: 0;
+            padding: 0;
+            text-align: center;
+            color: white;
+        }
+        body {
+            font-family: Arial, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            background-color: #f4f4f4;
+            margin: 0;
+        }
+      
+        .back-button {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            font-size: 15px;
+            color: white;
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            background: black;
+            padding: 8px 12px;
+            border-radius: 5px;
+            z-index: 1000;
+        }
+        .back-button span {
+            margin-left: 5px;
+        }
+        .calculator-container {
+            text-align: center;
+        }
+        h1 {
+            margin-bottom: 20px;
+            font-size: 24px;
+        }
+        .calculator {
+            width: 350px;
+            padding: 20px;
+            background: white;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+            border-radius: 10px;
+        }
+        .display-container {
+            display: flex;
+            align-items: center;
+            background: #eee;
+            padding: 10px;
+            border-radius: 5px;
+            margin-bottom: 10px;
+        }
+        .display {
+            width: 100%;
+            height: 50px;
+            font-size: 1.5em;
+            text-align: right;
+            border: none;
+            background: transparent;
+        }
+        .buttons {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+        }
+        button {
+            padding: 15px;
+            font-size: 1.2em;
+            border: none;
+            background: #ddd;
+            cursor: pointer;
+            border-radius: 5px;
+        }
+        button:hover {
+            background: #ccc;
+        }
+        .equal, .clear {
+            background: #f90;
+            color: white;
+        }
+        .equal:hover, .clear:hover {
+            background: #e80;
+        }
+    </style>
+</head>
+<body>
+
+    <a href="allgames1.html" class="back-button">← <span></span></a>
+
+    <div class="calculator-container">
+        <h1>Advanced Calculator</h1>
+        <div class="calculator">
+            <div class="display-container">
+                <input type="text" id="display" class="display" readonly>
+            </div>
+        
+            <div class="buttons">
+                <button onclick="appendValue('7')">7</button>
+                <button onclick="appendValue('8')">8</button>
+                <button onclick="appendValue('9')">9</button>
+                <button onclick="appendValue('/')">/</button>
+                <button onclick="appendValue('4')">4</button>
+                <button onclick="appendValue('5')">5</button>
+                <button onclick="appendValue('6')">6</button>
+                <button onclick="appendValue('*')">*</button>
+                <button onclick="appendValue('1')">1</button>
+                <button onclick="appendValue('2')">2</button>
+                <button onclick="appendValue('3')">3</button>
+                <button onclick="appendValue('-')">-</button>
+                <button onclick="appendValue('0')">0</button>
+                <button onclick="appendValue('.')">.</button>
+                <button onclick="appendValue('+')">+</button>
+                <button onclick="appendValue('%')">%</button>
+                <button onclick="appendValue('**')">^</button>
+                <button onclick="calculateFunction('sqrt')">√</button>
+                <button onclick="calculateFunction('cbrt')">³√</button>
+                <button onclick="calculateFunction('sin')">sin</button>
+                <button onclick="calculateFunction('cos')">cos</button>
+                <button onclick="calculateFunction('tan')">tan</button>
+                <button onclick="calculateFunction('asin')">sin⁻¹</button>
+                <button onclick="calculateFunction('acos')">cos⁻¹</button>
+                <button onclick="calculateFunction('atan')">tan⁻¹</button>
+                <button class="equal" onclick="calculateResult()">=</button>
+                <button class="clear" onclick="clearDisplay()">C</button>
+                <button onclick="deleteLast()">✖</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function appendValue(value) {
+            document.getElementById('display').value += value;
+        }
+        function clearDisplay() {
+            document.getElementById('display').value = '';
+        }
+        function deleteLast() {
+            let display = document.getElementById('display');
+            display.value = display.value.slice(0, -1);
+        }
+        function calculateResult() {
+            try {
+                document.getElementById('display').value = eval(document.getElementById('display').value);
+            } catch {
+                document.getElementById('display').value = 'Error';
+            }
+        }
+        function calculateFunction(func) {
+            let display = document.getElementById('display');
+            let value = parseFloat(display.value);
+            if (isNaN(value)) {
+                display.value = 'Error';
+                return;
+            }
+            switch (func) {
+                case 'sqrt': display.value = Math.sqrt(value); break;
+                case 'cbrt': display.value = Math.cbrt(value); break;
+                case 'sin': display.value = Math.sin(value * Math.PI / 180); break;
+                case 'cos': display.value = Math.cos(value * Math.PI / 180); break;
+                case 'tan': display.value = Math.tan(value * Math.PI / 180); break;
+                case 'asin': display.value = Math.asin(value) * 180 / Math.PI; break;
+                case 'acos': display.value = Math.acos(value) * 180 / Math.PI; break;
+                case 'atan': display.value = Math.atan(value) * 180 / Math.PI; break;
+            }
+        }
+    </script>
+</body>
+</html>

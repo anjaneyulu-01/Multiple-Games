@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chess Game</title>
+    <style>
+                body {
+            background: url('chess.jpg') no-repeat center center fixed;
+            background-size: cover;
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+            text-align: center;
+            color: white;
+        }
+        body {
+            text-align: center;
+            font-family: Arial, sans-serif;
+        }
+        #chessboard {
+            display: grid;
+            grid-template-columns: repeat(8, 60px);
+            width: 480px;
+            margin: 20px auto;
+            border: 2px solid black;
+        }
+        .cell {
+            width: 60px;
+            height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 32px;
+            cursor: pointer;
+        }
+        .white { background-color: #f0d9b5; }
+        .black { background-color: #b58863; }
+        .back-button {
+            display: block;
+            margin: 20px auto;
+            padding: 10px 20px;
+            font-size: 16px;
+            background-color: black;
+            color: white;
+            border: none;
+            cursor: pointer;
+            text-decoration: none;
+            border-radius: 5px;
+        }
+        .back-arrow {
+            position: absolute;
+            left: 20px;
+            top: 20px;
+            font-size: 24px;
+            background-color: black;
+            color: white;
+            padding: 10px 15px;
+            border-radius: 5px;
+            text-decoration: none;
+        }
+    </style>
+</head>
+<body>
+    <a href="allgames1.html" class="back-arrow">&#8592;</a>
+    <h1>Chess Game</h1>
+    <div id="chessboard"></div>
+    <button onclick="game.undoMove()">Undo</button>
+    <button onclick="game.redoMove()">Redo</button>
+    <a href="allgames.html" class="back-button">&#8592; Back</a>
+    <script>
+        class ChessGame {
+            constructor() {
+                this.board = this.initializeBoard();
+                this.currentTurn = 'white';
+                this.selectedPiece = null;
+                this.moveHistory = [];
+                this.redoStack = [];
+                this.createBoardUI();
+            }
+
+            initializeBoard() {
+                return [
+                    ['♖', '♘', '♗', '♕', '♔', '♗', '♘', '♖'],
+                    ['♙', '♙', '♙', '♙', '♙', '♙', '♙', '♙'],
+                    [null, null, null, null, null, null, null, null],
+                    [null, null, null, null, null, null, null, null],
+                    [null, null, null, null, null, null, null, null],
+                    [null, null, null, null, null, null, null, null],
+                    ['♟', '♟', '♟', '♟', '♟', '♟', '♟', '♟'],
+                    ['♜', '♞', '♝', '♛', '♚', '♝', '♞', '♜']
+                ];
+            }
+
+            createBoardUI() {
+                const boardElement = document.getElementById('chessboard');
+                boardElement.innerHTML = '';
+                this.renderBoard();
+            }
+
+            renderBoard() {
+                const boardElement = document.getElementById('chessboard');
+                boardElement.innerHTML = '';
+                for (let row = 0; row < 8; row++) {
+                    for (let col = 0; col < 8; col++) {
+                        const cell = document.createElement('div');
+                        cell.classList.add('cell', (row + col) % 2 === 0 ? 'white' : 'black');
+                        cell.textContent = this.board[row][col] || '';
+                        cell.onclick = () => this.handleCellClick(row, col);
+                        boardElement.appendChild(cell);
+                    }
+                }
+            }
+
+            handleCellClick(row, col) {
+                if (this.selectedPiece) {
+                    this.movePiece(row, col);
+                } else {
+                    this.selectPiece(row, col);
+                }
+            }
+
+            selectPiece(row, col) {
+                const piece = this.board[row][col];
+                if (piece && ((this.currentTurn === 'white' && '♙♖♘♗♕♔'.includes(piece)) ||
+                    (this.currentTurn === 'black' && '♟♜♞♝♛♚'.includes(piece)))) {
+                    this.selectedPiece = { row, col };
+                }
+            }
+
+            movePiece(toRow, toCol) {
+                if (this.selectedPiece) {
+                    const { row, col } = this.selectedPiece;
+                    if (this.isValidMove(row, col, toRow, toCol)) {
+                        this.moveHistory.push(JSON.parse(JSON.stringify(this.board)));
+                        this.redoStack = [];
+                        if (this.board[toRow][toCol] === '♚' || this.board[toRow][toCol] === '♔') {
+                            alert(`${this.currentTurn} wins! Game Over.`);
+                            location.reload();
+                            return;
+                        }
+                        this.board[toRow][toCol] = this.board[row][col];
+                        this.board[row][col] = null;
+                        this.selectedPiece = null;
+                        this.currentTurn = this.currentTurn === 'white' ? 'black' : 'white';
+                        this.renderBoard();
+                    }
+                }
+            }
+
+            isValidMove(fromRow, fromCol, toRow, toCol) {
+                return true; // Placeholder for real chess rules
+            }
+
+            undoMove() {
+                if (this.moveHistory.length > 0) {
+                    this.redoStack.push(JSON.parse(JSON.stringify(this.board)));
+                    this.board = this.moveHistory.pop();
+                    this.currentTurn = this.currentTurn === 'white' ? 'black' : 'white';
+                    this.renderBoard();
+                }
+            }
+
+            redoMove() {
+                if (this.redoStack.length > 0) {
+                    this.moveHistory.push(JSON.parse(JSON.stringify(this.board)));
+                    this.board = this.redoStack.pop();
+                    this.currentTurn = this.currentTurn === 'white' ? 'black' : 'white';
+                    this.renderBoard();
+                }
+            }
+        }
+
+        const game = new ChessGame();
+    </script>
+</body>
+</html>
